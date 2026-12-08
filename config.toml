@@ -148,7 +148,7 @@ lastfm_user = ""
 # After changing enabled, run deploy/setup-pi.sh again (it installs the receiver, UxPlay, only when this is on).
 [airplay]
 enabled = true
-name = "Roommates"       # what shows up in the iPhone's Screen Mirroring list
+name = "LED Ticker"      # what shows up in the iPhone's Screen Mirroring list
 fit = "fill"             # "fill": crop the phone's picture to cover the panels. "fit": show all of it, with bars
 rotate = ""              # "", "left", "right" or "flip" (e.g. "left" to fill the panels from a phone held upright)
 size = "800x400"         # picture size asked of the phone. Smaller = less work and memory for the Pi
