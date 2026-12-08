@@ -44,7 +44,8 @@ OPTION_DEFAULTS: dict[str, Any] = {
     "pixel_mapper_config": "",          # leave empty: the two chains already stack into 256x128
     "show_refresh_rate": False,
 }
-SKIP_KEYS = {"enabled", "env", "extra"}
+SKIP_KEYS = {"enabled", "env", "extra", "dimming"}
+DIMMING = ("panel", "pixels")
 
 
 def build_options(opts: Any, cfg: dict[str, Any], geom: Geometry) -> Any:
@@ -71,8 +72,15 @@ def build_options(opts: Any, cfg: dict[str, Any], geom: Geometry) -> Any:
 class MatrixOutput:
     """A frame sink (engine.subscribe) backed by a background thread that drives the panels."""
 
-    def __init__(self, matrix: Any):
+    def __init__(self, matrix: Any, panel_dimming: bool = False, base_brightness: int = 100):
         self.matrix = matrix
+        # panel_dimming: the engine hands over full-strength frames and the dashboard's brightness goes to the LED
+        # library instead, which dims with its own finer PWM steps. Scaling 8-bit pixels down (the "pixels" way)
+        # leaves e.g. only 64 shades at 25%, and dim colors band and shimmer.
+        self.dims_itself = panel_dimming
+        self.base_brightness = max(1, min(100, int(base_brightness or 100)))
+        self.level = 100                     # the dashboard's brightness, percent (set by the engine)
+        self._applied: int | None = None
         self.size = (int(matrix.width), int(matrix.height))
         self._canvas = matrix.CreateFrameCanvas()
         self._latest: Image.Image | None = None
@@ -95,9 +103,22 @@ class MatrixOutput:
             fitted = Image.new("RGB", self.size)
             fitted.paste(frame, (0, 0))
             frame = fitted
+        if self.dims_itself:
+            self._set_brightness(max(1, round(self.base_brightness * max(0, min(100, self.level)) / 100)))
         self._canvas.SetImage(frame, 0, 0)
         self._canvas = self.matrix.SwapOnVSync(self._canvas)
         self.frames_shown += 1
+
+    def _set_brightness(self, value: int) -> None:
+        """The library applies brightness as pixels are written, per canvas: set it on the one about to be drawn.
+        Double buffering swaps between two canvases, so each gets it (cheap: an int, checked on change)."""
+        canvas = self._canvas
+        if hasattr(type(canvas), "brightness"):
+            if getattr(canvas, "brightness", None) != value:
+                canvas.brightness = value
+        elif self._applied != value:
+            self.matrix.brightness = value
+        self._applied = value
 
     def start(self) -> None:
         if self._thread is None:
@@ -150,11 +171,16 @@ def open_matrix(ctx: Context, geom: Geometry, force: bool = False) -> MatrixOutp
         return None
     try:
         opts = build_options(RGBMatrixOptions(), cfg, geom)
-        out = MatrixOutput(RGBMatrix(options=opts))
+        dimming = str(cfg.get("dimming", "pixels"))
+        if dimming not in DIMMING:
+            log.warning("[matrix] dimming = %r isn't one of %s; using pixels", dimming, "/".join(DIMMING))
+            dimming = "pixels"
+        out = MatrixOutput(RGBMatrix(options=opts), panel_dimming=dimming == "panel",
+                           base_brightness=int(cfg.get("brightness", OPTION_DEFAULTS["brightness"])))
     except Exception:
         log.exception("[matrix] couldn't start the LED panels")
         return None
-    log.warning("LED panels running: %dx%d", *out.size)
+    log.warning("LED panels running: %dx%d (dimming: %s)", *out.size, dimming)
     return out
 
 

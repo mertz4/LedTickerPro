@@ -42,11 +42,15 @@ class FakeOptions:
 
 
 class FakeCanvas:
+    brightness = None                  # class-level, like the library's FrameCanvas property
+
     def __init__(self, log):
         self.log = log
+        self.brightness = 100
 
     def SetImage(self, img, x=0, y=0):
         self.log.append((img.size, img.getpixel((0, 0))))
+        self.log_brightness = self.brightness
 
 
 class FakeMatrix:
@@ -174,3 +178,22 @@ def test_pattern_phases_and_brightness():
 def test_drop_root_is_a_noop_when_not_root(monkeypatch):
     monkeypatch.setattr(os, "geteuid", lambda: 1000, raising=False)
     M.drop_root("someone")                                             # doesn't touch pwd/setuid
+
+
+def test_panel_dimming_sets_library_brightness_and_keeps_pixels(fake_lib):
+    out = M.open_matrix(ctx_with({"enabled": True, "dimming": "panel", "brightness": 80}), GEOM)
+    assert out.dims_itself
+    out.level = 25
+    out.show(Image.new("RGB", (256, 128), (200, 100, 50)))
+    assert out.matrix.shown[-1][1] == (200, 100, 50)                  # full-strength pixels go to the library
+    assert out._applied == 20                                         # 80% base x 25% dashboard
+    out.level = 0
+    out.show(Image.new("RGB", (256, 128), (0, 0, 0)))
+    assert out._applied == 1                                          # never 0: the library treats that oddly
+    out.close()
+
+
+def test_pixel_dimming_is_the_default_and_bad_values_fall_back(fake_lib, caplog):
+    assert not M.open_matrix(ctx_with({"enabled": True}), GEOM).dims_itself
+    assert not M.open_matrix(ctx_with({"enabled": True, "dimming": "bogus"}), GEOM).dims_itself
+    assert "dimming" in caplog.text

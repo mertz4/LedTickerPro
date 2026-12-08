@@ -35,6 +35,8 @@ gpio_slowdown = 5                  # fork's spwm.md: 5 for a Pi 4. Lower = faste
 pwm_bits = 11
 limit_refresh_rate_hz = 0          # 0 = no limit; try 60 if the picture flickers or tears
 led_rgb_sequence = "RGB"           # change (e.g. "RBG") if red shows as blue etc. in the test pattern
+dimming = "panel"                  # "panel": the LED library dims (smooth when dim). "pixels": darken the colors
+                                   # instead (the old way: only ~64 shades left at 25%, so dim screens band and shimmer)
 
 # Fork tuning variables (spwm.md). Lower SPWM_END_OF_FRAME_EXTRA_ROW_CYCLES = faster, higher = cleaner image.
 [matrix.env]

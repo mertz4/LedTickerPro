@@ -852,13 +852,20 @@ class Engine:
                 log.exception("christmas overlay failed")
         return img
 
-    def output(self, frame: Image.Image) -> Image.Image:
-        """Apply scheduled / manual brightness and power. On the Pi this becomes the matrix brightness setting;
-        here we scale the pixels so the preview shows what you'd actually see."""
+    def brightness_level(self) -> int:
+        """Scheduled / manual brightness in percent, 0 while the display is powered off."""
         ds = self.display_state
         if ds.get("power") == "off":
+            return 0
+        return max(0, min(100, int(ds.get("brightness", 100))))
+
+    def output(self, frame: Image.Image) -> Image.Image:
+        """Apply scheduled / manual brightness and power by scaling the pixels, so the preview shows what you'd
+        actually see. The LED panels with [matrix] dimming = "panel" get the unscaled frame and the brightness
+        separately (see MatrixOutput), unless the display is off."""
+        b = self.brightness_level()
+        if b <= 0:
             return Image.new("RGB", frame.size, (0, 0, 0))
-        b = max(0, min(100, int(ds.get("brightness", 100))))
         if b >= 100:
             return frame
         k = b / 100
@@ -890,7 +897,8 @@ class Engine:
             phone_frame.clear()
             drawn_at = time.monotonic()
             try:
-                frame = self.output(self.render())
+                raw = self.render()
+                frame = self.output(raw)
             except Exception:
                 # One bad frame is skipped: the panels keep the last good one and the next frame is tried as usual.
                 # If every frame keeps failing, give up so the process restarts instead of sitting frozen.
@@ -906,7 +914,12 @@ class Engine:
                 self.last_frame = frame
                 for sink in list(self._sinks):
                     try:
-                        sink(frame)
+                        if getattr(sink, "dims_itself", False):     # the LED panels: full frame + brightness
+                            level = self.brightness_level()
+                            sink.level = level
+                            sink(raw if level > 0 else frame)
+                        else:
+                            sink(frame)
                     except Exception:
                         log.exception("frame sink failed")
             if self._shown_key == "__airplay__":
