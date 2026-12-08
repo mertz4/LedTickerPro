@@ -33,15 +33,15 @@ panel_type = "fm6373"
 spwm_row_address_type = 0          # DP32019B direct row select
 gpio_slowdown = 4                  # tested on the real panels: 4 was cleanest (~90 Hz). Lower = faster, until it glitches
 pwm_bits = 11
-limit_refresh_rate_hz = 0          # 0 = no limit; try 60 if the picture flickers or tears
+limit_refresh_rate_hz = 60         # steady rate with spare time each frame: fewer brief flashes (tested on the panels)
 led_rgb_sequence = "RGB"           # change (e.g. "RBG") if red shows as blue etc. in the test pattern
 dimming = "panel"                  # "panel": the LED library dims (smooth when dim). "pixels": darken the colors
                                    # instead (the old way: only ~64 shades left at 25%, so dim screens band and shimmer)
 
 # Fork tuning variables (spwm.md). Lower SPWM_END_OF_FRAME_EXTRA_ROW_CYCLES = faster, higher = cleaner image.
 [matrix.env]
-# SPWM_END_OF_FRAME_EXTRA_ROW_CYCLES = 3
-# SPWM_FRAME_END_SLEEP_US = 300
+SPWM_END_OF_FRAME_EXTRA_ROW_CYCLES = 5   # tested on the panels: cleanest
+SPWM_FRAME_END_SLEEP_US = 300            # pause after each frame so the panel latches it cleanly
 
 [render]
 fps = 30
