@@ -40,7 +40,7 @@ dimming = "panel"                  # "panel": the LED library dims (smooth when 
 
 # Fork tuning variables (spwm.md). Lower SPWM_END_OF_FRAME_EXTRA_ROW_CYCLES = faster, higher = cleaner image.
 [matrix.env]
-SPWM_END_OF_FRAME_EXTRA_ROW_CYCLES = 5   # tested on the panels: cleanest
+SPWM_END_OF_FRAME_EXTRA_ROW_CYCLES = 2   # tested on the panels: 2 looked best (3 and 5 no cleaner)
 SPWM_FRAME_END_SLEEP_US = 300            # pause after each frame so the panel latches it cleanly
 
 [render]
