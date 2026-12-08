@@ -25,7 +25,7 @@ modules_down = 2
 # and once the test pattern looks right, set enabled = true and restart the service.
 # Any other RGBMatrixOptions attribute can be added here too (e.g. spwm_scan_rows, spwm_data_layout).
 [matrix]
-enabled = false
+enabled = true
 hardware_mapping = "regular"       # Adafruit Triple Bonnet
 chain_length = 2                   # two panels per output...
 parallel = 2                       # ...on two outputs, top pair and bottom pair
