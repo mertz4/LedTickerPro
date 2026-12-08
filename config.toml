@@ -31,7 +31,7 @@ chain_length = 2                   # two panels per output...
 parallel = 2                       # ...on two outputs, top pair and bottom pair
 panel_type = "fm6373"
 spwm_row_address_type = 0          # DP32019B direct row select
-gpio_slowdown = 5                  # fork's spwm.md: 5 for a Pi 4. Lower = faster refresh, until it glitches
+gpio_slowdown = 4                  # tested on the real panels: 4 was cleanest (~90 Hz). Lower = faster, until it glitches
 pwm_bits = 11
 limit_refresh_rate_hz = 0          # 0 = no limit; try 60 if the picture flickers or tears
 led_rgb_sequence = "RGB"           # change (e.g. "RBG") if red shows as blue etc. in the test pattern
